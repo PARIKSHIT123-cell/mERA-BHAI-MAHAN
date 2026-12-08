@@ -1,0 +1,57 @@
+</>c
+#include <stdio.h>
+#include <stdlib.h>
+
+int main()
+{
+    int a[100],visited[100]={0};
+    int n,head,total=0,min,index,d;
+
+    printf("Enter number of requests: ");
+    scanf("%d",&n);
+
+    if(n<1 || n>100) return 1;
+
+    printf("Enter requests: ");
+    for(int i=0;i<n;i++)
+        scanf("%d",&a[i]);
+
+    printf("Enter head position: ");
+    scanf("%d",&head);
+
+    printf("Seek sequence: %d",head);
+
+    for(int i=0;i<n;i++)
+    {
+        min=2147483647;
+        index=-1;
+
+        for(int j=0;j<n;j++)
+        {
+            d=abs(head-a[j]);
+
+            if(!visited[j] &&
+               (d<min || (d==min &&
+                index>=0 && a[j]>a[index])))
+            {
+                min=d;
+                index=j;
+            }
+        }
+
+        visited[index]=1;
+        total+=min;
+        head=a[index];
+
+        printf(" -> %d",head);
+    }
+
+    printf("\nTotal head movement: %d\n",total);
+
+    return 0;
+}
+
+
+
+
+input :8

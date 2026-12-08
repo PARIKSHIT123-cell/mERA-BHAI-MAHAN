@@ -1,0 +1,76 @@
+</>bash
+gcc program.c -o program
+./program
+    
+enter 
+
+
+gcc program.c -o program -pthread
+./program
+
+
+enter
+
+
+#!/bin/bash
+
+file="address.txt"
+
+while true
+do
+    echo "1. Create Address Book"
+    echo "2. View Address Book"
+    echo "3. Insert Record"
+    echo "4. Delete Record"
+    echo "5. Modify Record"
+    echo "6. Exit"
+
+    read -p "Enter choice: " ch
+
+    case $ch in
+        1)
+            touch "$file"
+            echo "Address book created"
+            ;;
+        2)
+            cat "$file"
+            ;;
+        3)
+            read -p "Enter name: " name
+            read -p "Enter phone: " phone
+            read -p "Enter address: " addr
+            echo "$name|$phone|$addr" >> "$file"
+            ;;
+        4)
+            read -p "Enter name to delete: " name
+            awk -F'|' -v n="$name" '$1!=n' "$file" > temp.txt
+            mv temp.txt "$file"
+            ;;
+        5)
+            read -p "Enter name to modify: " name
+            read -p "Enter new phone: " phone
+            read -p "Enter new address: " addr
+            awk -F'|' -v n="$name" -v p="$phone" -v a="$addr" \
+            '$1==n {$0=n"|"p"|"a} {print}' "$file" > temp.txt
+            mv temp.txt "$file"
+            ;;
+        6)
+            exit
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+done
+
+
+
+
+
+
+
+
+
+bash address.sh
+
+

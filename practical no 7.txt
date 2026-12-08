@@ -1,0 +1,72 @@
+#include <stdio.h>
+#include <unistd.h>
+#include <string.h>
+#include <fcntl.h>
+#include <sys/wait.h>
+
+int main()
+{
+    int p1[2],p2[2],fd,n;
+    char file[100],buffer[1024];
+
+    pipe(p1);
+    pipe(p2);
+
+    printf("Enter filename: ");
+    scanf("%99s",file);
+
+    if(fork()==0)
+    {
+        close(p1[1]);
+        close(p2[0]);
+
+        read(p1[0],file,sizeof(file));
+        close(p1[0]);
+
+        fd=open(file,O_RDONLY);
+
+        if(fd<0)
+        {
+            char msg[]="File not found\n";
+            write(p2[1],msg,strlen(msg));
+        }
+        else
+        {
+            while((n=read(fd,buffer,
+                          sizeof(buffer)))>0)
+                write(p2[1],buffer,n);
+
+            close(fd);
+        }
+
+        close(p2[1]);
+    }
+    else
+    {
+        close(p1[0]);
+        close(p2[1]);
+
+        write(p1[1],file,strlen(file)+1);
+        close(p1[1]);
+
+        printf("File contents:\n");
+        fflush(stdout);
+
+        while((n=read(p2[0],buffer,
+                      sizeof(buffer)))>0)
+            write(STDOUT_FILENO,buffer,n);
+
+        close(p2[0]);
+        wait(NULL);
+    }
+
+    return 0;
+}
+
+
+
+execution:
+<bash>
+echo "Hello Operating System" > test.txt
+gcc pipes.c -o pipes
+./pipes

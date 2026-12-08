@@ -1,0 +1,126 @@
+sender
+</> c
+#include <stdio.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <string.h>
+
+int main()
+{
+    char text[1024],result[1024];
+    int fd,n;
+
+    mkfifo("pipe1",0666);
+    mkfifo("pipe2",0666);
+
+    printf("Enter sentences (Ctrl+D to finish):\n");
+
+    n=0;
+    while(n<1023 &&
+          fgets(text+n,1024-n,stdin)!=NULL)
+        n=strlen(text);
+
+    fd=open("pipe1",O_WRONLY);
+    write(fd,text,n);
+    close(fd);
+
+    fd=open("pipe2",O_RDONLY);
+    while((n=read(fd,result,sizeof(result)))>0)
+        write(STDOUT_FILENO,result,n);
+
+    close(fd);
+
+    return 0;
+}
+
+
+
+
+
+receiver
+
+
+</>c
+#include <stdio.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <ctype.h>
+
+int main()
+{
+    char text[1024];
+    int fd,n;
+    int ch=0,w=0,l=0,inword=0,last='\n';
+
+    mkfifo("pipe1",0666);
+    mkfifo("pipe2",0666);
+
+    fd=open("pipe1",O_RDONLY);
+
+    while((n=read(fd,text,sizeof(text)))>0)
+    {
+        for(int i=0;i<n;i++)
+        {
+            ch++;
+            last=text[i];
+
+            if(text[i]=='\n')
+                l++;
+
+            if(isspace((unsigned char)text[i]))
+                inword=0;
+            else if(inword==0)
+            {
+                w++;
+                inword=1;
+            }
+        }
+    }
+
+    close(fd);
+
+    if(ch>0 && last!='\n')
+        l++;
+
+    FILE *fp=fopen("result.txt","w");
+
+    fprintf(fp,"Characters: %d\n",ch);
+    fprintf(fp,"Words: %d\n",w);
+    fprintf(fp,"Lines: %d\n",l);
+
+    fclose(fp);
+
+    fp=fopen("result.txt","r");
+    fd=open("pipe2",O_WRONLY);
+
+    while((n=fread(text,1,sizeof(text),fp))>0)
+        write(fd,text,n);
+
+    fclose(fp);
+    close(fd);
+
+    return 0;
+}
+
+
+
+<bash>
+gcc fifo1.c -o fifo1
+./fifo1
+
+
+
+
+<bash>
+gcc fifo2.c -o fifo2
+./fifo2
+
+
+
+input: hello world
+
+
+ctrl+d after entering the sequence
+
